@@ -19,6 +19,21 @@ if st.button('조회'):
         df['5일 이동평균'] = df['종가'].rolling(5).mean()
         df['20일 이동평균'] = df['종가'].rolling(20).mean()
         st.subheader(f'{ticker} 일별 시세')
+        st.caption('아래는 임의의 참고 지표이며 매집을 확정하거나 투자 판단을 보장하지 않습니다. 조회 기간 내 거래일 기준입니다.')
+        recent = df.tail(20)
+        prior = df.iloc[-40:-20]
+        if len(recent) == 20:
+          st.metric('최근 20거래일 종가 범위', f"{recent['종가'].min():,.0f} ~ {recent['종가'].max():,.0f}원")
+          total = recent['거래량'].sum()
+          up = recent.loc[recent['종가'] > recent['시가'], '거래량'].sum()
+          st.metric('상승일 거래량 비중 (종가 > 시가)', f'{up / total * 100:.2f}%' if total > 0 else '계산 불가')
+        else:
+          st.info('최근 20거래일 지표: 데이터 부족')
+        if len(recent) == 20 and len(prior) == 20 and prior['거래량'].mean() > 0:
+          change = (recent['거래량'].mean() / prior['거래량'].mean() - 1) * 100
+          st.metric('직전 20거래일 대비 평균 거래량 변화', f'{change:+.2f}%')
+        else:
+          st.info('평균 거래량 변화: 40거래일 미만이거나 직전 평균 거래량이 0입니다.')
         st.line_chart(df[['종가','5일 이동평균','20일 이동평균']])
         st.dataframe(df.sort_index(ascending=False))
         st.download_button('CSV 다운로드', df.to_csv().encode('utf-8-sig'), 'stock.csv', 'text/csv')
